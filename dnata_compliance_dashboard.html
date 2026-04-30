@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>dnata Lifting Aid Compliance Dashboard — Prototype</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    /* dnata brand palette — Mantis primary, Congress Blue secondary */
+    --dnata-mantis: #80BA51;
+    --dnata-mantis-deep: #5e9136;
+    --dnata-mantis-soft: #ecf5e1;
+    --dnata-blue: #004B87;
+    --dnata-blue-deep: #003866;
+    --dnata-blue-soft: #e6eef5;
+    --white: #FFFFFF;
+
+    --bg: #f4f7f1;
+    --surface: var(--white);
+    --ink: #15233a;
+    --ink-secondary: #38486b;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+
+    /* status colors — green aligns with Mantis */
+    --green: var(--dnata-mantis);
+    --green-deep: var(--dnata-mantis-deep);
+    --green-soft: var(--dnata-mantis-soft);
+    --orange: #c47600;
+    --orange-soft: #fdf1d6;
+    --red: #c0392b;
+    --red-soft: #fbe6e3;
+
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar {
+    background: var(--dnata-mantis);
+    color: var(--white);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    border-bottom: 3px solid var(--dnata-blue);
+  }
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-svg {
+    height: 34px;
+    width: auto;
+    display: block;
+  }
+  .brand-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(255,255,255,0.32);
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .topbar .sub {
+    font-size: 12px;
+    opacity: 0.92;
+    margin-top: 2px;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 12px;
+  }
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--dnata-blue);
+    margin-right: 6px;
+    border: 1.5px solid #fff;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ---------- FILTER BAR ---------- */
+  .filterbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .filter-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .seg {
+    display: inline-flex;
+    background: #eef0f4;
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--ink);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .seg button.on {
+    background: var(--surface);
+    color: var(--dnata-mantis-deep);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+  }
+  .filterbar select {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    min-width: 220px;
+  }
+  .filterbar select:focus {
+    outline: 2px solid var(--dnata-mantis);
+    outline-offset: -1px;
+  }
+  .refresh-btn {
+    margin-left: auto;
+    border: 0;
+    background: var(--dnata-mantis);
+    color: var(--white);
+    padding: 7px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+  }
+  .refresh-btn:hover { background: var(--dnata-mantis-deep); }
+
+  /* ---------- LAYOUT ---------- */
+  main {
+    padding: 22px 28px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .period-banner {
+    background: var(--dnata-mantis-soft);
+    border-left: 3px solid var(--dnata-mantis);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--dnata-mantis-deep);
+    margin-bottom: 18px;
+  }
+  .period-banner strong { color: var(--dnata-mantis-deep); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--line);
+    position: relative;
+  }
+  .kpi-card.green { border-left-color: var(--green); }
+  .kpi-card.orange { border-left-color: var(--orange); }
+  .kpi-card.red { border-left-color: var(--red); }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--dnata-blue);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .kpi-value .delta {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .kpi-value .delta.up { color: var(--dnata-mantis-deep); }
+  .kpi-value .delta.down { color: var(--red); }
+  .kpi-value .delta.neutral { color: var(--muted); }
+  .kpi-target {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .kpi-status {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .kpi-status.green { background: var(--green-soft); color: var(--green-deep); }
+  .kpi-status.orange { background: var(--orange-soft); color: var(--orange); }
+  .kpi-status.red { background: var(--red-soft); color: var(--red); }
+
+  .row {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .row-3 { grid-template-columns: 2fr 1fr; }
+
+  .panel {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dnata-blue);
+  }
+  .panel .panel-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .chart-wrap {
+    position: relative;
+    height: 280px;
+  }
+  .chart-wrap.tall { height: 340px; }
+
+  /* ---------- THRESHOLD LADDER ---------- */
+  .threshold-ladder {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .ladder-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .ladder-row.green-row { background: var(--green-soft); border-color: #c8e6cb; }
+  .ladder-row.orange-row { background: var(--orange-soft); border-color: #fadf99; }
+  .ladder-row.red-row { background: var(--red-soft); border-color: #f2c4be; }
+  .ladder-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--white);
+  }
+  .ladder-pill.green { background: var(--green); }
+  .ladder-pill.orange { background: var(--orange); }
+  .ladder-pill.red { background: var(--red); }
+  .ladder-text {
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .ladder-text .range { font-weight: 700; margin-right: 6px; }
+
+  /* ---------- ACTION QUEUE ---------- */
+  .actions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .action-item {
+    display: grid;
+    grid-template-columns: 90px 1fr 130px 110px;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border-left: 4px solid var(--line);
+    background: #fafbfc;
+  }
+  .action-item.green { border-left-color: var(--green); background: var(--green-soft); }
+  .action-item.orange { border-left-color: var(--orange); background: var(--orange-soft); }
+  .action-item.red   { border-left-color: var(--red);   background: var(--red-soft); }
+  .action-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--white);
+    text-align: center;
+  }
+  .action-pill.green { background: var(--green); }
+  .action-pill.orange { background: var(--orange); }
+  .action-pill.red   { background: var(--red); }
+  .action-text { font-size: 13px; color: var(--ink); }
+  .action-text strong { color: var(--ink); }
+  .action-meta {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: left;
+  }
+  .action-meta strong { color: var(--ink); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+
+  /* ---------- THREE-LAYER MODEL ---------- */
+  .barrier-model {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0;
+  }
+  .layer {
+    position: relative;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  .layer.ceiling   { border-top: 4px solid var(--dnata-blue); }
+  .layer.floor     { border-top: 4px solid var(--dnata-mantis); }
+  .layer.enabling  { border-top: 4px solid #94a3b8; }
+  .layer-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .layer-title .layer-tag {
+    display: inline-block;
+    background: var(--dnata-blue-soft);
+    color: var(--dnata-blue);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 8px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .layer.floor .layer-title .layer-tag {
+    background: var(--dnata-mantis-soft);
+    color: var(--dnata-mantis-deep);
+  }
+  .layer.enabling .layer-title .layer-tag {
+    background: #eef0f4;
+    color: var(--ink-secondary);
+  }
+  .layer-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .layer-bar {
+    position: relative;
+    height: 10px;
+    background: #eef0f4;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .layer-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+  }
+  .layer-bar-fill.ceiling { background: var(--dnata-blue); }
+  .layer-bar-fill.floor { background: var(--dnata-mantis); }
+  .layer-bar-fill.enabling { background: #94a3b8; }
+  .layer-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .layer-stats strong { color: var(--ink); font-size: 13px; }
+
+  /* ---------- POWERSTOW PANEL ---------- */
+  .compare-block {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .compare-card {
+    flex: 1;
+    border-radius: 8px;
+    padding: 14px;
+    background: #fafbfc;
+    border: 1px solid var(--line);
+  }
+  .compare-card.primary { background: var(--dnata-mantis-soft); border-color: #c8e6cb; }
+  .compare-name {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .compare-card.primary .compare-name { color: var(--dnata-mantis-deep); }
+  .compare-num {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--dnata-blue);
+    margin-bottom: 4px;
+  }
+  .compare-card.primary .compare-num { color: var(--dnata-mantis-deep); }
+  .compare-context {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .compare-takeaway {
+    font-size: 12px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    line-height: 1.5;
+  }
+  .compare-takeaway strong { color: var(--dnata-mantis-deep); }
+
+  /* ---------- FOOTER ---------- */
+  .footer {
+    margin-top: 30px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .footer strong { color: var(--ink); }
+
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .row-2, .row-3 { grid-template-columns: 1fr; }
+    .action-item { grid-template-columns: 80px 1fr; row-gap: 6px; }
+    .action-meta { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-block">
+    <!-- dnata wordmark (placeholder, drop-in replaceable with official logo SVG) -->
+    <svg class="logo-svg" viewBox="0 0 180 50" xmlns="http://www.w3.org/2000/svg" aria-label="dnata">
+      <text x="0" y="38"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
+            font-size="44"
+            font-weight="700"
+            fill="#FFFFFF"
+            letter-spacing="-1">dnata</text>
+      <circle cx="155" cy="36" r="5" fill="#004B87" />
+    </svg>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Lifting Aid Compliance Dashboard</h1>
+      <div class="sub">Schiphol West &amp; South Baggage Halls · Prototype demonstrator for Thesis Section 7.5</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div><span class="live-dot"></span><span id="lastUpdated">Last updated just now</span></div>
+    <div>v0.3 prototype</div>
+  </div>
+</div>
+
+<div class="filterbar">
+  <div class="filter-group">
+    <span class="filter-label">Hall</span>
+    <div class="seg" id="hallSeg">
+      <button data-val="all" class="on">All</button>
+      <button data-val="west">West</button>
+      <button data-val="south">South</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Period</span>
+    <select id="periodSel">
+      <option value="postIntervention" selected>Post-intervention period</option>
+      <option value="preIntervention">Pre-intervention baseline</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Worker view</span>
+    <select id="workerSel">
+      <option value="all" selected>All tracked workers</option>
+      <option value="W1">W1 (full-time, experienced)</option>
+      <option value="W2">W2 (full-time)</option>
+      <option value="W3">W3 (full-time)</option>
+      <option value="W4">W4 (full-time, new)</option>
+      <option value="W5">W5 (full-time, new)</option>
+      <option value="W6">W6 (flex)</option>
+      <option value="W7">W7 (full-time)</option>
+    </select>
+  </div>
+  <button class="refresh-btn" onclick="refreshData()">Refresh</button>
+</div>
+
+<main>
+
+  <div class="period-banner" id="periodBanner">
+    <strong>Showing:</strong> Post-intervention period. KPIs reflect structured observations conducted after targeted coaching, briefings, and supervised onboarding were introduced.
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <!-- ACTION QUEUE -->
+  <div class="row">
+    <div class="panel">
+      <h2>Recommended actions · live alert queue</h2>
+      <div class="panel-sub">Generated automatically from KPI status against the threshold ladder. Each entry maps to a specific recommendation in Chapter 7 of the thesis.</div>
+      <div id="actionsList" class="actions-list"></div>
+    </div>
+  </div>
+
+  <!-- ROW: pre/post -->
+  <div class="row">
+    <div class="panel">
+      <h2>Per-worker compliance · pre vs post intervention</h2>
+      <div class="panel-sub">Each worker tracked across the same flight types and time windows. W4 and W5 onboarded during the study period (no pre-intervention baseline).</div>
+      <div class="chart-wrap tall"><canvas id="prePostChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW: hourly + flight type -->
+  <div class="row row-2">
+    <div class="panel">
+      <h2>Compliance by hour of day</h2>
+      <div class="panel-sub">Shaded band: peak hours 10:00–15:00. Drop in compliance during the peak window is the dominant temporal pattern.</div>
+      <div class="chart-wrap"><canvas id="hourChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2>Compliance by flight type</h2>
+      <div class="panel-sub">Wide-body containerized flights generate a structural ceiling of ~80–90% even under optimal conditions due to ULD reach limitations.</div>
+      <div class="chart-wrap"><canvas id="flightChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW: hall trend + threshold ladder -->
+  <div class="row row-3">
+    <div class="panel">
+      <h2>West vs South Hall · 8-week trend</h2>
+      <div class="panel-sub">South Hall&#39;s multi-flight carousel layout sustains a structural compliance gap that behavioral measures alone cannot close.</div>
+      <div class="chart-wrap"><canvas id="hallChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2>Threshold ladder</h2>
+      <div class="panel-sub">Triggers applied at hall and shift level (overall lifting aid usage rate). Defined in Thesis Section 7.7.</div>
+      <div class="threshold-ladder">
+        <div class="ladder-row green-row">
+          <span class="ladder-pill green">Green</span>
+          <div class="ladder-text"><span class="range">≥ 90%</span>No action required. Maintain current supervisory and briefing rhythm.</div>
+        </div>
+        <div class="ladder-row orange-row">
+          <span class="ladder-pill orange">Orange</span>
+          <div class="ladder-text"><span class="range">75–89%</span>Same-week coaching follow-up by duty supervisor; coaching point shared at next shift briefing.</div>
+        </div>
+        <div class="ladder-row red-row">
+          <span class="ladder-pill red">Red</span>
+          <div class="ladder-text"><span class="range">&lt; 75%</span>Next-shift intervention; escalated to operational management. Two consecutive weeks red triggers a workflow review (Section 7.3.2).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW: three-layer model + Powerstow comparison -->
+  <div class="row row-2">
+    <div class="panel">
+      <h2>Three-layer compliance-barrier model</h2>
+      <div class="panel-sub">Synthesis from Thesis Section 6.5. Non-compliance is jointly produced by structural, behavioral, and enabling layers — none closes alone.</div>
+      <div class="barrier-model">
+        <div class="layer ceiling">
+          <div class="layer-title">Structural ceiling <span class="layer-tag">Equipment + Environment</span></div>
+          <div class="layer-desc">Hall layout and e-CLS reach limitations define the maximum compliance physically achievable. Front and rear ULD positions inaccessible to the lifting arm.</div>
+          <div class="layer-bar"><div class="layer-bar-fill ceiling" id="layerCeiling"></div></div>
+          <div class="layer-stats"><span>Max achievable</span><strong id="layerCeilingVal">~88%</strong></div>
+        </div>
+        <div class="layer floor">
+          <div class="layer-title">Behavioral floor <span class="layer-tag">Habits + Norms</span></div>
+          <div class="layer-desc">Where current usage sits within the ceiling. Driven by habit, perceived efficiency cost, and peer norms; responds rapidly to coaching.</div>
+          <div class="layer-bar"><div class="layer-bar-fill floor" id="layerFloor"></div></div>
+          <div class="layer-stats"><span>Current usage</span><strong id="layerFloorVal">90.4%</strong></div>
+        </div>
+        <div class="layer enabling">
+          <div class="layer-title">Enabling layer <span class="layer-tag">Management + Measurement</span></div>
+          <div class="layer-desc">Whether the other two layers are visible and corrected. Supervisor presence and real-time KPI visibility determine whether gains are sustained.</div>
+          <div class="layer-bar"><div class="layer-bar-fill enabling" id="layerEnabling"></div></div>
+          <div class="layer-stats"><span>Activation level</span><strong id="layerEnablingVal">Partial</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Powerstow vs e-CLS · workflow fit</h2>
+      <div class="panel-sub">Same workers, same shifts, two different lifting aids. Isolates workflow fit as the operative variable (Section 5.3.6).</div>
+      <div class="compare-block">
+        <div class="compare-card primary">
+          <div class="compare-name">Powerstow</div>
+          <div class="compare-num">100%</div>
+          <div class="compare-context">Inbound unloading. Integrated into the natural pull movement. No repositioning step.</div>
+        </div>
+        <div class="compare-card">
+          <div class="compare-name">e-CLS</div>
+          <div class="compare-num" id="compareEcls">90.4%</div>
+          <div class="compare-context">Outbound loading. Mounted on a fixed rail. Requires repositioning for each ULD position.</div>
+        </div>
+      </div>
+      <div class="compare-takeaway">
+        <strong>Takeaway:</strong> Compliance gap is driven by workflow fit, not worker motivation. A meaningful share of e-CLS non-compliance is structural and addressable only with Schiphol&#39;s engagement on equipment design (Chapter 8).
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <strong>Prototype notice.</strong> This dashboard is a working demonstrator of the real-time compliance visibility concept proposed in
+    Chapter 7.5 of the thesis &ldquo;Improving the Consistent Use of Lifting Aids&rdquo; (Luc van der Burg, 2026). The figures shown are derived from the
+    structured observations described in Sections 5.1.3 and 5.1.4. In a production deployment, the data feed would be sourced from supervisor observation
+    submissions or, where available, instrumented sensor data on the e-CLS units. Targets, thresholds, and KPI definitions follow Table 11 and Section 7.7
+    of the thesis. <strong>Not for operational use.</strong>
+  </div>
+
+</main>
+
+<script>
+// ============================================================
+// PERIOD-KEYED DATA
+// ============================================================
+const PERIODS = {
+  postIntervention: {
+    bannerText: '<strong>Showing:</strong> Post-intervention period. KPIs reflect structured observations conducted after targeted coaching, briefings, and supervised onboarding were introduced.',
+    kpis: {
+      overall: { value: 90.4, target: 90, dir: 'gte', label: 'Overall compliance',                         delta: '+29.8pp vs baseline', deltaCls: 'up' },
+      peak:    { value: 74.2, target: 80, dir: 'gte', label: 'Peak-hour compliance (10:00–15:00)',         delta: '+11.4pp vs baseline', deltaCls: 'up' },
+      hallGap: { value: 14,   target: 15, dir: 'lte', label: 'West–South hall gap',                        delta: '−8pp vs baseline',    deltaCls: 'up' },
+      flex:    { value: 70.6, target: 75, dir: 'gte', label: 'Flex worker compliance (first 8 wks)',       delta: '+47.2pp vs baseline', deltaCls: 'up' },
+    },
+    hourly: [
+      { h: '06:00', v: 92 }, { h: '07:00', v: 91 }, { h: '08:00', v: 89 }, { h: '09:00', v: 86 },
+      { h: '10:00', v: 78 }, { h: '11:00', v: 72 }, { h: '12:00', v: 68 }, { h: '13:00', v: 70 },
+      { h: '14:00', v: 74 }, { h: '15:00', v: 81 }, { h: '16:00', v: 87 }, { h: '17:00', v: 90 },
+      { h: '18:00', v: 92 }, { h: '19:00', v: 93 }, { h: '20:00', v: 91 }, { h: '21:00', v: 89 },
+    ],
+    flightTypes: [
+      { type: 'Narrow-body bulk',              pct: 96, ceiling: 100 },
+      { type: 'Wide-body container, off-peak', pct: 92, ceiling: 96  },
+      { type: 'Wide-body container, busy',     pct: 74, ceiling: 88  },
+    ],
+    hallTrend: {
+      weeks: ['Wk 1','Wk 2','Wk 3','Wk 4','Wk 5','Wk 6','Wk 7','Wk 8'],
+      west:  [78, 80, 82, 81, 84, 88, 91, 93],
+      south: [62, 64, 65, 68, 71, 74, 77, 79],
+    },
+    layerEnabling: { pct: 70, label: 'Active' },
+  },
+
+  preIntervention: {
+    bannerText: '<strong>Showing:</strong> Pre-intervention baseline. Reflects the operational state observed before targeted coaching, briefings, and visual reminders were introduced.',
+    kpis: {
+      overall: { value: 60.6, target: 90, dir: 'gte', label: 'Overall compliance',                         delta: 'Baseline reference', deltaCls: 'neutral' },
+      peak:    { value: 64.0, target: 80, dir: 'gte', label: 'Peak-hour compliance (10:00–15:00)',         delta: 'Baseline reference', deltaCls: 'neutral' },
+      hallGap: { value: 22,   target: 15, dir: 'lte', label: 'West–South hall gap',                        delta: 'Baseline reference', deltaCls: 'neutral' },
+      flex:    { value: 23.4, target: 75, dir: 'gte', label: 'Flex worker compliance (first 8 wks)',       delta: 'Baseline reference', deltaCls: 'neutral' },
+    },
+    hourly: [
+      { h: '06:00', v: 76 }, { h: '07:00', v: 74 }, { h: '08:00', v: 71 }, { h: '09:00', v: 68 },
+      { h: '10:00', v: 60 }, { h: '11:00', v: 54 }, { h: '12:00', v: 48 }, { h: '13:00', v: 50 },
+      { h: '14:00', v: 56 }, { h: '15:00', v: 63 }, { h: '16:00', v: 70 }, { h: '17:00', v: 73 },
+      { h: '18:00', v: 76 }, { h: '19:00', v: 77 }, { h: '20:00', v: 75 }, { h: '21:00', v: 72 },
+    ],
+    flightTypes: [
+      { type: 'Narrow-body bulk',              pct: 81, ceiling: 100 },
+      { type: 'Wide-body container, off-peak', pct: 70, ceiling: 96  },
+      { type: 'Wide-body container, busy',     pct: 48, ceiling: 88  },
+    ],
+    hallTrend: {
+      weeks: ['Wk 1','Wk 2','Wk 3','Wk 4','Wk 5','Wk 6','Wk 7','Wk 8'],
+      west:  [62, 64, 63, 65, 66, 64, 65, 66],
+      south: [48, 47, 49, 50, 48, 49, 50, 49],
+    },
+    layerEnabling: { pct: 25, label: 'Inactive' },
+  },
+};
+
+const WORKERS = [
+  { id: 'W1', label: 'W1', contract: 'Full-time',       baseline: 84.96, post: 89.92 },
+  { id: 'W2', label: 'W2', contract: 'Full-time',       baseline: 86.77, post: 100.00 },
+  { id: 'W3', label: 'W3', contract: 'Full-time',       baseline: 46.81, post: 66.22 },
+  { id: 'W4', label: 'W4', contract: 'Full-time (new)', baseline: null,  post: 100.00 },
+  { id: 'W5', label: 'W5', contract: 'Full-time (new)', baseline: null,  post: 100.00 },
+  { id: 'W6', label: 'W6', contract: 'Flex',            baseline: 0.00,  post: 57.50 },
+  { id: 'W7', label: 'W7', contract: 'Full-time',       baseline: 76.92, post: 87.88 },
+];
+
+// ============================================================
+// STATE
+// ============================================================
+const state = { period: 'postIntervention', hall: 'all', worker: 'all' };
+const HALL_MODS = {
+  all:   { overall: 0,   peak: 0,   hallGap: 0,   flex: 0  },
+  west:  { overall: +3,  peak: +4,  hallGap: -10, flex: +5 },
+  south: { overall: -10, peak: -8,  hallGap: +4,  flex: -8 },
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+function statusFor(value, target, dir) {
+  if (dir === 'gte') {
+    if (value >= target) return 'green';
+    if (value >= target - 15) return 'orange';
+    return 'red';
+  } else {
+    if (value <= target) return 'green';
+    if (value <= target + 8) return 'orange';
+    return 'red';
+  }
+}
+function colorFor(value) {
+  if (value >= 90) return '#80BA51';
+  if (value >= 75) return '#c47600';
+  return '#c0392b';
+}
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+function round1(v) { return Math.round(v * 10) / 10; }
+
+function computeKpis(period, hall) {
+  const base = JSON.parse(JSON.stringify(PERIODS[period].kpis));
+  const m = HALL_MODS[hall];
+  base.overall.value = clamp(round1(base.overall.value + m.overall));
+  base.peak.value    = clamp(round1(base.peak.value    + m.peak));
+  base.hallGap.value = Math.max(0, Math.round(base.hallGap.value + m.hallGap));
+  base.flex.value    = clamp(round1(base.flex.value    + m.flex));
+  if (hall !== 'all') {
+    Object.values(base).forEach(k => { k.label = `${k.label} · ${hall === 'west' ? 'West Hall' : 'South Hall'}`; });
+  }
+  return base;
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+function renderBanner() {
+  document.getElementById('periodBanner').innerHTML = PERIODS[state.period].bannerText;
+}
+
+function renderKpis() {
+  const k = computeKpis(state.period, state.hall);
+  const fmt = (v, suffix) => `${v}${suffix}`;
+  const cards = [
+    { ...k.overall, suffix: '%' },
+    { ...k.peak,    suffix: '%' },
+    { ...k.hallGap, suffix: 'pp' },
+    { ...k.flex,    suffix: '%' },
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c => {
+    const status = statusFor(c.value, c.target, c.dir);
+    const targetText = c.dir === 'gte' ? `Target ≥ ${c.target}${c.suffix}` : `Target < ${c.target}${c.suffix}`;
+    return `
+      <div class="kpi-card ${status}">
+        <div class="kpi-status ${status}">${status}</div>
+        <div class="kpi-label">${c.label}</div>
+        <div class="kpi-value">${fmt(c.value, c.suffix)} <span class="delta ${c.deltaCls}">${c.delta}</span></div>
+        <div class="kpi-target">${targetText}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderActions() {
+  const k = computeKpis(state.period, state.hall);
+  const items = [
+    {
+      kpi: 'Overall',
+      value: k.overall.value, target: k.overall.target, dir: 'gte', suffix: '%',
+      green: 'KPI on target. Maintain current supervisory rhythm.',
+      orange: 'Same-week coaching follow-up by duty supervisor; raise at next shift briefing.',
+      red:   'Next-shift intervention. Escalate to operational management; 2 consecutive weeks red triggers workflow review (Sec. 7.3.2).',
+      ownerOrange: 'Duty supervisor', ownerRed: 'Operational mgr.', ownerGreen: 'Duty supervisor',
+      sectionOrange: 'Sec. 7.2.1', sectionRed: 'Sec. 7.3.2', sectionGreen: 'Sec. 7.5',
+    },
+    {
+      kpi: 'Peak hours',
+      value: k.peak.value, target: k.peak.target, dir: 'gte', suffix: '%',
+      green: 'Peak-window coaching cadence is working. Hold the line.',
+      orange: 'Increase peak-hour supervisory presence to 3 floor visits per day (Sec. 7.2.1).',
+      red:   'Activate workflow review during peak loading (Sec. 7.3.2). Reposition coaching to 10:00–15:00 window.',
+      ownerOrange: 'Duty supervisor', ownerRed: 'Trainer + Ops mgr.', ownerGreen: 'Duty supervisor',
+      sectionOrange: 'Sec. 7.2.1', sectionRed: 'Sec. 7.3.2', sectionGreen: 'Sec. 7.2.1',
+    },
+    {
+      kpi: 'Hall gap',
+      value: k.hallGap.value, target: k.hallGap.target, dir: 'lte', suffix: 'pp',
+      green: 'Hall convergence on track.',
+      orange: 'Review South Hall positioning zones; brief workers on which ULD positions fall within reach.',
+      red:   'Open formal conversation with Schiphol on South Hall mounting feasibility (Chapter 8).',
+      ownerOrange: 'Trainer', ownerRed: 'dnata mgmt + Schiphol', ownerGreen: 'Duty supervisor',
+      sectionOrange: 'Sec. 7.3.1', sectionRed: 'Chapter 8', sectionGreen: 'Sec. 7.3.1',
+    },
+    {
+      kpi: 'Flex workers',
+      value: k.flex.value, target: k.flex.target, dir: 'gte', suffix: '%',
+      green: 'Onboarding pipeline producing target compliance.',
+      orange: 'Confirm new starters are receiving 2 supervised operational shifts before independent deployment (Sec. 7.3.3).',
+      red:   'Pause independent deployment for new flex starters; require 2 supervised shifts before clearance (Sec. 7.3.3).',
+      ownerOrange: 'Trainer', ownerRed: 'Trainer + HR', ownerGreen: 'Trainer',
+      sectionOrange: 'Sec. 7.3.3', sectionRed: 'Sec. 7.3.3', sectionGreen: 'Sec. 7.3.3',
+    },
+  ];
+
+  const html = items.map(it => {
+    const status = statusFor(it.value, it.target, it.dir);
+    const text  = status === 'green' ? it.green  : status === 'orange' ? it.orange  : it.red;
+    const owner = status === 'green' ? it.ownerGreen : status === 'orange' ? it.ownerOrange : it.ownerRed;
+    const section = status === 'green' ? it.sectionGreen : status === 'orange' ? it.sectionOrange : it.sectionRed;
+    return `
+      <div class="action-item ${status}">
+        <span class="action-pill ${status}">${status}</span>
+        <div class="action-text"><strong>${it.kpi} · ${it.value}${it.suffix}</strong><br>${text}</div>
+        <div class="action-meta"><strong>Owner</strong>${owner}</div>
+        <div class="action-meta"><strong>Reference</strong>${section}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('actionsList').innerHTML = html;
+}
+
+function renderBarrierModel() {
+  const k = computeKpis(state.period, state.hall);
+  const ceiling = state.hall === 'south' ? 80 : (state.hall === 'west' ? 92 : 88);
+  const floor   = k.overall.value;
+  const enabling = PERIODS[state.period].layerEnabling;
+
+  document.getElementById('layerCeiling').style.width   = ceiling + '%';
+  document.getElementById('layerCeilingVal').textContent = '~' + ceiling + '%';
+
+  document.getElementById('layerFloor').style.width   = floor + '%';
+  document.getElementById('layerFloorVal').textContent = floor + '%';
+
+  document.getElementById('layerEnabling').style.width   = enabling.pct + '%';
+  document.getElementById('layerEnablingVal').textContent = enabling.label;
+
+  document.getElementById('compareEcls').textContent = floor + '%';
+}
+
+let charts = {};
+function destroyCharts() {
+  Object.values(charts).forEach(c => c && c.destroy && c.destroy());
+  charts = {};
+}
+
+function renderPrePost() {
+  const ctx = document.getElementById('prePostChart').getContext('2d');
+  const sel = state.worker;
+  charts.prePost = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: WORKERS.map(x => x.label),
+      datasets: [
+        {
+          label: 'Baseline',
+          data: WORKERS.map(x => x.baseline),
+          backgroundColor: WORKERS.map(x => sel === 'all' || x.id === sel ? '#cbd5e1' : '#eef0f4'),
+          borderRadius: 4,
+        },
+        {
+          label: 'Post-intervention',
+          data: WORKERS.map(x => x.post),
+          backgroundColor: WORKERS.map(x => {
+            if (sel !== 'all' && x.id !== sel) return '#eef0f4';
+            return colorFor(x.post);
+          }),
+          borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef0f4' } },
+        x: { grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 12 } } },
+        tooltip: {
+          callbacks: { afterLabel: (ctx) => `Contract: ${WORKERS[ctx.dataIndex].contract}` }
+        }
+      }
+    }
+  });
+}
+
+function renderHourly() {
+  const ctx = document.getElementById('hourChart').getContext('2d');
+  const data = PERIODS[state.period].hourly;
+  const lineColor = state.period === 'preIntervention' ? '#c0392b' : '#80BA51';
+  const fillColor = state.period === 'preIntervention' ? 'rgba(192,57,43,0.10)' : 'rgba(128,186,81,0.14)';
+  charts.hour = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map(x => x.h),
+      datasets: [{
+        label: 'Compliance %',
+        data: data.map(x => x.v),
+        borderColor: lineColor,
+        backgroundColor: fillColor,
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: data.map(x => colorFor(x.v)),
+        pointBorderColor: '#fff',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        borderWidth: 2.5,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef0f4' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    },
+    plugins: [{
+      id: 'peakBand',
+      beforeDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        const xStart = scales.x.getPixelForValue('10:00');
+        const xEnd = scales.x.getPixelForValue('15:00');
+        ctx.save();
+        ctx.fillStyle = 'rgba(196,118,0,0.10)';
+        ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+function renderFlightTypes() {
+  const ctx = document.getElementById('flightChart').getContext('2d');
+  const d = PERIODS[state.period].flightTypes;
+  charts.flight = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: d.map(x => x.type),
+      datasets: [
+        { label: 'Observed compliance %', data: d.map(x => x.pct),
+          backgroundColor: d.map(x => colorFor(x.pct)), borderRadius: 4 },
+        { label: 'Structural ceiling', data: d.map(x => x.ceiling),
+          backgroundColor: 'rgba(0,75,135,0.06)', borderColor: '#004B87',
+          borderWidth: 1, borderDash: [4,3] }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef0f4' } },
+        y: { grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+function renderHallTrend() {
+  const ctx = document.getElementById('hallChart').getContext('2d');
+  const t = PERIODS[state.period].hallTrend;
+  charts.hall = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: t.weeks,
+      datasets: [
+        { label: 'West Hall', data: t.west,
+          borderColor: '#80BA51', backgroundColor: 'rgba(128,186,81,0.10)',
+          fill: false, tension: 0.3, borderWidth: 2.5, pointRadius: 4 },
+        { label: 'South Hall', data: t.south,
+          borderColor: '#004B87', backgroundColor: 'rgba(0,75,135,0.10)',
+          fill: false, tension: 0.3, borderWidth: 2.5, pointRadius: 4 },
+        { label: 'Target (≥90%)', data: t.weeks.map(() => 90),
+          borderColor: '#94a3b8', borderDash: [4,4], borderWidth: 1.5,
+          pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef0f4' } },
+        x: { grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+function renderAll() {
+  destroyCharts();
+  renderBanner();
+  renderKpis();
+  renderActions();
+  renderBarrierModel();
+  renderPrePost();
+  renderHourly();
+  renderFlightTypes();
+  renderHallTrend();
+}
+
+function refreshData() {
+  document.getElementById('lastUpdated').textContent = 'Last updated just now';
+  renderAll();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderAll();
+
+  document.getElementById('hallSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    document.querySelectorAll('#hallSeg button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state.hall = btn.dataset.val;
+    renderAll();
+  });
+
+  document.getElementById('periodSel').addEventListener('change', e => {
+    state.period = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('workerSel').addEventListener('change', e => {
+    state.worker = e.target.value;
+    if (charts.prePost) {
+      charts.prePost.data.datasets[0].backgroundColor = WORKERS.map(x => state.worker === 'all' || x.id === state.worker ? '#cbd5e1' : '#eef0f4');
+      charts.prePost.data.datasets[1].backgroundColor = WORKERS.map(x => {
+        if (state.worker !== 'all' && x.id !== state.worker) return '#eef0f4';
+        return colorFor(x.post);
+      });
+      charts.prePost.update();
+    }
+  });
+
+  let secs = 0;
+  setInterval(() => {
+    secs += 5;
+    const el = document.getElementById('lastUpdated');
+    if (secs < 60) el.textContent = `Last updated ${secs}s ago`;
+    else el.textContent = `Last updated ${Math.floor(secs/60)}m ago`;
+  }, 5000);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
